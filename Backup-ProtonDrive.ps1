@@ -328,9 +328,6 @@ function New-BackupArchive {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string] $TarExecutable,
-
-        [Parameter(Mandatory)]
         [System.IO.DirectoryInfo] $SourceDirectory,
 
         [Parameter(Mandatory)]
@@ -341,18 +338,17 @@ function New-BackupArchive {
         throw "A filesystem root cannot be archived as a single top-level directory."
     }
 
-    [void] (Invoke-NativeCommand -FilePath $TarExecutable -ArgumentList @(
-        '-a',
-        '-c',
-        '-f',
+    Write-Log -Message "Creating ZIP archive with the .NET compression API."
+
+    [System.IO.Compression.ZipFile]::CreateFromDirectory(
+        $SourceDirectory.FullName,
         $ArchivePath,
-        '-C',
-        $SourceDirectory.Parent.FullName,
-        $SourceDirectory.Name
-    ) -LogOutput)
+        [System.IO.Compression.CompressionLevel]::Optimal,
+        $true
+    )
 
     if (-not (Test-Path -LiteralPath $ArchivePath -PathType Leaf)) {
-        throw "Archive command completed without creating '$ArchivePath'."
+        throw "Archive creation completed without creating '$ArchivePath'."
     }
 
     $archive = Get-Item -LiteralPath $ArchivePath
@@ -426,7 +422,6 @@ function Invoke-ProtonDriveBackup {
         }
 
         $resolvedProtonDriveExecutable = Resolve-ExecutablePath -Executable $ProtonDriveExecutable
-        $resolvedTarExecutable = Resolve-ExecutablePath -Executable 'tar.exe'
         $normalizedRemotePath = Get-NormalizedRemotePath -Path $RemotePath
 
         $safeSourceName = $sourceItem.Name -replace '[<>:"/\\|?*]', '_'
@@ -448,7 +443,6 @@ function Invoke-ProtonDriveBackup {
         $phase = 'ArchiveCreation'
         $exitCode = 30
         $archive = New-BackupArchive `
-            -TarExecutable $resolvedTarExecutable `
             -SourceDirectory $sourceItem `
             -ArchivePath $archivePath
         $archiveComplete = $true

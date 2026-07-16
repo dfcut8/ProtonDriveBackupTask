@@ -15,7 +15,9 @@ archives are stored outside the source tree under:
 
 - PowerShell 7 or newer (`pwsh.exe`)
 - Proton Drive CLI
-- Windows `tar.exe`
+
+ZIP archives are created with PowerShell's built-in .NET compression API. No
+separate archiving utility is required.
 
 Authenticate the CLI once under the same Windows account that will run the
 scheduled task:
